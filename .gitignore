@@ -3,82 +3,41 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Virtual environments
+.pytest_cache/
+.venv/
+**/.venv/
 venv/
-medimate_env/
-ENV/
 env/
-.venv
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
+# Node / Frontend build
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
 
-# Environment variables
+# Environment & Secrets
 .env
 .env.local
 .env.*.local
 
-# Database
+# Databases & local data
 *.db
 *.sqlite
 *.sqlite3
+backend/data/
 
-# ML Model files (large)
-medimate-disease-model/
-medimate-ner-output/
-
-# Torch wheels (large)
-torch-*.whl
-torchvision-*.whl
-torchaudio-*.whl
-
-# Large data files
+# Large ML artifacts
 *.jsonl
 *.bin
 *.pt
 *.pkl
+ml/medimate-disease-model/
 
-# Logs
+# Logs & OS
 *.log
 logs/
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Temporary files
-*.tmp
-*.temp
-*.bak
-
-# Node modules (if using npm)
-node_modules/
-npm-debug.log
-
-# Cache
-.cache/
-.pytest_cache/
+# IDE
+.vscode/
+.idea/
