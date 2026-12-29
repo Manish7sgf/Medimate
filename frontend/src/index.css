@@ -169,8 +169,8 @@
   content: '';
   position: absolute;
   inset: -4px;
-  border-radius: 0.9rem;
-  border: 1.5px solid var(--color-accent);
+  border-radius: 0.85rem;
+  border: 2px solid var(--color-primary);
   animation: medimate-pulse-ring 1.7s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 

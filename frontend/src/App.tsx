@@ -49,23 +49,26 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-type LoaderKind = 'greeting' | 'images' | 'plan' | 'report' | 'symptoms';
+type LoaderKind = 'greeting' | 'images' | 'plan' | 'report' | 'symptoms' | 'thinking';
 type PendingState = { kind: LoaderKind; label: string };
 
 function detectLoaderKind(text: string, hasFiles: boolean): PendingState {
   if (hasFiles || /\b(report|lab|blood test|x-?ray|mri|ct scan|pdf|document|results?)\b/i.test(text)) {
-    return { kind: 'report', label: 'Reviewing your medical report...' };
+    return { kind: 'report', label: 'Reviewing report...' };
   }
   if (/\b(image|images|photo|photos|picture|pictures|visual|show me)\b/i.test(text)) {
-    return { kind: 'images', label: 'Finding visual references...' };
+    return { kind: 'images', label: 'Finding images...' };
   }
   if (/\b(exercise|workout|stretch|yoga|diet|meal|nutrition|routine|plan|table|flow|chart|diagram|schedule|tips)\b/i.test(text)) {
-    return { kind: 'plan', label: 'Building your plan & visual map...' };
+    return { kind: 'plan', label: 'Creating plan...' };
   }
   if (/^\s*(hi+|hey+|hello+|thanks?|thank you|ok|okay|vanakkam|namaste)[!.?\s]*$/i.test(text)) {
-    return { kind: 'greeting', label: 'Typing a reply...' };
+    return { kind: 'greeting', label: 'Loading...' };
   }
-  return { kind: 'symptoms', label: 'Analyzing your symptoms...' };
+  if (/\b(fever|cough|pain|ache|headache|cold|flu|rash|nausea|vomit|dizzy|fatigue|tired|sore|throat|swelling|allergy|symptom|symptoms|infection|bleeding|stomach|chest|breath)\b/i.test(text)) {
+    return { kind: 'symptoms', label: 'Analyzing symptoms...' };
+  }
+  return { kind: 'thinking', label: 'Thinking...' };
 }
 
 function parseRoute(pathname: string): { view: 'chat' | 'records'; conversationId: number | null } {
@@ -123,6 +126,7 @@ export function App() {
   const mainRef = useRef<HTMLElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
@@ -371,7 +375,10 @@ export function App() {
     if (!text || pendingByChat[originKey]) return;
 
     const currentFiles = opts?.isRetry ? [] : [...attachments];
-    if (!overrideText && !opts?.isRetry) setInput('');
+    if (!overrideText && !opts?.isRetry) {
+      setInput('');
+      if (textareaRef.current) textareaRef.current.style.height = 'auto';
+    }
     if (!opts?.isRetry) setAttachments([]);
 
     setErrorByChat((prev) => {
@@ -670,17 +677,14 @@ export function App() {
                     <div className="loader-ring shrink-0 mt-0.5 rounded-xl">
                       <MedimateLogo size={32} className="animate-pulse" />
                     </div>
-                    <div className="space-y-2.5 flex-1 max-w-lg pt-0.5">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                          Medimate
-                        </span>
+                    <div className="space-y-2.5 flex-1 max-w-lg pt-1.5">
+                      <div className="flex items-center gap-2">
                         <div className="flex items-center gap-1" aria-hidden="true">
                           <span className="loader-dot" />
                           <span className="loader-dot" />
                           <span className="loader-dot" />
                         </div>
-                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
                           {currentPending.label}
                         </span>
                       </div>
@@ -818,9 +822,14 @@ export function App() {
                   </button>
 
                   <textarea
+                    ref={textareaRef}
                     rows={1}
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
+                    onChange={(e) => {
+                      setInput(e.target.value);
+                      e.target.style.height = 'auto';
+                      e.target.style.height = `${Math.min(e.target.scrollHeight, 144)}px`;
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault();

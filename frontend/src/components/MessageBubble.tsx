@@ -329,7 +329,9 @@ export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }:
           )}
           {meta.latency_ms ? (
             <span className="ml-1.5 text-[11px] tabular-nums opacity-65">
-              {(meta.latency_ms / 1000).toFixed(1)}s
+              {meta.latency_ms >= 60000
+                ? `${Math.floor(meta.latency_ms / 60000)}m ${Math.round((meta.latency_ms % 60000) / 1000)}s`
+                : `${(meta.latency_ms / 1000).toFixed(1)}s`}
             </span>
           ) : null}
         </div>
