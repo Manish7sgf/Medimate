@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { AuthView } from './components/AuthView';
 import { DisclaimerModal } from './components/DisclaimerModal';
+import { EmergencyAlertModal } from './components/EmergencyAlertModal';
 import { MedimateLogo } from './components/MedimateLogo';
 import { MessageBubble } from './components/MessageBubble';
 import { PreviewPanel, type PreviewTarget } from './components/PreviewPanel';
@@ -28,6 +29,7 @@ import { useToast } from './components/Toast';
 import { useTheme, type ThemeMode } from './hooks/useTheme';
 import { api, getStoredToken, setStoredToken } from './services/api';
 import type {
+  AssessmentData,
   ConversationSummary,
   FileAttachmentPayload,
   HealthRecord,
@@ -105,6 +107,13 @@ export function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [disclaimerOpen, setDisclaimerOpen] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget>(null);
+  const [emergencyModal, setEmergencyModal] = useState<{
+    open: boolean;
+    level: 'emergency' | 'severe';
+    title: string;
+    summary: string;
+    assessment?: AssessmentData | null;
+  } | null>(null);
 
   const initialRoute = parseRoute(window.location.pathname);
   const [activeView, setActiveView] = useState<'chat' | 'records'>(initialRoute.view);
@@ -253,9 +262,7 @@ export function App() {
 
   const cycleTheme = () => {
     const idx = THEME_ORDER.indexOf(themeMode);
-    const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
-    setThemeMode(next);
-    notify('info', `Theme switched to ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+    setThemeMode(THEME_ORDER[(idx + 1) % THEME_ORDER.length]);
   };
 
   const handleExport = () => {
@@ -456,6 +463,21 @@ export function App() {
           },
         };
         setMessages((prev) => [...prev, assistantMsg]);
+
+        // Pop centered Emergency / Urgent Care card immediately for critical situations
+        const isCritical = Boolean(res.emergency || res.assessment?.severity === 'emergency');
+        const isSevere = res.assessment?.severity === 'severe';
+        if (isCritical || isSevere) {
+          setEmergencyModal({
+            open: true,
+            level: isCritical ? 'emergency' : 'severe',
+            title: res.assessment?.disease || (isCritical ? 'Seek Emergency Care Immediately' : 'Urgent Medical Evaluation Needed'),
+            summary:
+              res.assessment?.summary ||
+              'Your symptoms indicate a condition that needs immediate attention from a licensed doctor or emergency services.',
+            assessment: res.assessment || null,
+          });
+        }
       }
 
       refreshSidebar();
@@ -879,6 +901,14 @@ export function App() {
       </div>
 
       <PreviewPanel preview={previewTarget} onClose={() => setPreviewTarget(null)} />
+      <EmergencyAlertModal
+        open={Boolean(emergencyModal?.open)}
+        level={emergencyModal?.level || 'emergency'}
+        title={emergencyModal?.title || 'Medical Alert'}
+        summary={emergencyModal?.summary || ''}
+        assessment={emergencyModal?.assessment || null}
+        onClose={() => setEmergencyModal(null)}
+      />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <DisclaimerModal open={disclaimerOpen} onClose={() => setDisclaimerOpen(false)} />
     </div>
