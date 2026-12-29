@@ -11,6 +11,9 @@ import type {
 } from '../types/api';
 
 const TOKEN_KEY = 'medimate_token';
+// On Vercel set VITE_API_URL=https://your-backend.onrender.com (no trailing slash).
+// Locally Vite proxies relative /api/* requests to FastAPI automatically.
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -31,7 +34,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
