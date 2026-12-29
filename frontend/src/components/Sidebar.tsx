@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ClipboardList,
   LogOut,
@@ -54,7 +54,17 @@ export function Sidebar({
 }: SidebarProps) {
   const [search, setSearch] = useState('');
   const [resizing, setResizing] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
   const draggingRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const startResize = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -108,12 +118,10 @@ export function Sidebar({
         style={{
           backgroundColor: 'var(--bg-sidebar)',
           borderColor: 'var(--border-subtle)',
-          width: typeof window !== 'undefined' && window.innerWidth >= 1024
-            ? desktopCollapsed ? 0 : `${width}px`
-            : undefined,
+          width: isDesktop ? (desktopCollapsed ? 0 : `${width}px`) : undefined,
         }}
       >
-        <div className="w-full h-full flex flex-col min-w-[220px]">
+        <div className={`h-full flex flex-col ${isDesktop ? 'w-full min-w-[220px]' : 'w-72'}`}>
           {/* Brand header + collapse button */}
           <div
             className="flex items-center justify-between px-4 h-16 border-b shrink-0"
@@ -284,7 +292,7 @@ export function Sidebar({
                     <button
                       type="button"
                       onClick={() => onDeleteConversation(conv.id)}
-                      className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/10 cursor-pointer transition-opacity"
+                      className="p-2 rounded-lg opacity-70 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/10 cursor-pointer transition-opacity shrink-0"
                       style={{ color: 'var(--color-danger)' }}
                       aria-label={`Delete ${conv.title}`}
                       title="Delete chat"

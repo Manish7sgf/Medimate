@@ -18,6 +18,7 @@ import {
 import { DiagnosisCard } from './DiagnosisCard';
 import { FlowMap } from './FlowMap';
 import { MedimateLogo } from './MedimateLogo';
+import { useToast } from './Toast';
 import type { ImageItem, MessageItem } from '../types/api';
 import { downloadImageAsPdf, downloadImageFile } from '../utils/exportMedia';
 
@@ -30,6 +31,7 @@ interface MessageBubbleProps {
 
 export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }: MessageBubbleProps) {
   const isUser = message.role === 'user';
+  const { notify } = useToast();
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [previewImg, setPreviewImg] = useState<ImageItem | null>(null);
@@ -44,9 +46,10 @@ export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }:
     try {
       await navigator.clipboard.writeText(message.content);
       setCopied(true);
+      notify('success', 'Copied to clipboard');
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // clipboard unavailable
+      notify('error', 'Copy failed', 'Clipboard access was blocked by the browser.');
     }
   };
 
@@ -128,17 +131,29 @@ export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }:
         </div>
 
         <div
-          className={`rounded-2xl text-sm leading-relaxed ${
-            isEmergency ? 'px-4 py-3 border' : 'py-0.5'
+          className={`rounded-2xl border text-sm leading-relaxed ${
+            isEmergency ? 'px-4 py-3.5' : 'px-4 py-3.5'
           }`}
           style={{
-            backgroundColor: isEmergency ? 'var(--color-danger-soft)' : 'transparent',
-            borderColor: isEmergency ? 'var(--color-danger)' : 'transparent',
+            backgroundColor: isEmergency ? 'var(--color-danger-soft)' : 'var(--bg-surface)',
+            borderColor: isEmergency ? 'var(--color-danger)' : 'var(--border-subtle)',
             color: 'var(--text-primary)',
+            boxShadow: 'var(--shadow-card)',
           }}
         >
           <div className="md-content">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                table: ({ children }) => (
+                  <div className="table-scroll">
+                    <table>{children}</table>
+                  </div>
+                ),
+              }}
+            >
+              {message.content}
+            </ReactMarkdown>
           </div>
         </div>
 

@@ -23,6 +23,7 @@ import { MessageBubble } from './components/MessageBubble';
 import { ProfileModal } from './components/ProfileModal';
 import { RecordsView } from './components/RecordsView';
 import { Sidebar } from './components/Sidebar';
+import { useToast } from './components/Toast';
 import { useTheme, type ThemeMode } from './hooks/useTheme';
 import { api, getStoredToken, setStoredToken } from './services/api';
 import type {
@@ -90,6 +91,7 @@ const THEME_ORDER: ThemeMode[] = ['dark', 'light', 'system'];
 
 export function App() {
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
+  const { notify } = useToast();
   const [user, setUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
 
@@ -271,6 +273,7 @@ export function App() {
     a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'consultation'}.md`;
     a.click();
     URL.revokeObjectURL(url);
+    notify('success', 'Consultation exported', `${title}.md`);
   };
 
   const handleSelectConversation = (id: number) => {
@@ -296,12 +299,12 @@ export function App() {
         delete next[String(id)];
         return next;
       });
+      notify('success', 'Consultation deleted');
       refreshSidebar();
     } catch (err) {
-      setErrorByChat((prev) => ({
-        ...prev,
-        [currentKey]: err instanceof Error ? err.message : 'Failed to delete conversation.',
-      }));
+      const msg = err instanceof Error ? err.message : 'Failed to delete conversation.';
+      notify('error', 'Delete failed', msg);
+      setErrorByChat((prev) => ({ ...prev, [currentKey]: msg }));
     }
   };
 
@@ -309,8 +312,9 @@ export function App() {
     try {
       await api.deleteRecord(id);
       setRecords((prev) => prev.filter((r) => r.id !== id));
+      notify('success', 'Health record removed');
     } catch {
-      // ignore
+      notify('error', 'Could not remove record');
     }
   };
 
@@ -322,15 +326,18 @@ export function App() {
     const next: FileAttachmentPayload[] = [];
     for (const file of files.slice(0, 3)) {
       if (file.size > 5 * 1024 * 1024) {
-        setErrorByChat((prev) => ({ ...prev, [currentKey]: `"${file.name}" exceeds the 5 MB limit.` }));
+        notify('warning', 'File too large', `"${file.name}" exceeds the 5 MB limit.`);
         continue;
       }
       try {
         const content = await fileToBase64(file);
         next.push({ name: file.name, size: file.size, type: file.type, content });
       } catch {
-        setErrorByChat((prev) => ({ ...prev, [currentKey]: `Could not read "${file.name}".` }));
+        notify('error', 'File read error', `Could not read "${file.name}".`);
       }
+    }
+    if (next.length > 0) {
+      notify('info', next.length === 1 ? 'File attached' : `${next.length} files attached`, next.map((f) => f.name).join(', '));
     }
     setAttachments((prev) => [...prev, ...next].slice(0, 3));
   };
@@ -338,7 +345,7 @@ export function App() {
   const handleToggleVoice = () => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRec) {
-      setErrorByChat((prev) => ({ ...prev, [currentKey]: 'Voice input is not supported in this browser.' }));
+      notify('warning', 'Voice input unavailable', 'Try Chrome or Edge for speech-to-text.');
       return;
     }
     if (listening) {
@@ -447,10 +454,9 @@ export function App() {
 
       refreshSidebar();
     } catch (err) {
-      setErrorByChat((prev) => ({
-        ...prev,
-        [originKey]: err instanceof Error ? err.message : 'Unable to send message.',
-      }));
+      const msg = err instanceof Error ? err.message : 'Unable to send message.';
+      notify('error', 'Request failed', msg);
+      setErrorByChat((prev) => ({ ...prev, [originKey]: msg }));
     } finally {
       setPendingByChat((prev) => {
         const next = { ...prev };
@@ -493,7 +499,7 @@ export function App() {
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
   return (
-    <div className="h-screen flex overflow-hidden" style={{ backgroundColor: 'var(--bg-page)' }}>
+    <div className="h-[100dvh] flex overflow-hidden" style={{ backgroundColor: 'var(--bg-page)' }}>
       <Sidebar
         open={sidebarOpen}
         desktopCollapsed={desktopCollapsed}
@@ -750,7 +756,7 @@ export function App() {
 
             {/* Modern Floating-Style Composer */}
             <footer
-              className="px-4 sm:px-6 pt-2 pb-4 shrink-0"
+              className="px-3 sm:px-6 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))] shrink-0"
               style={{ backgroundColor: 'var(--bg-page)' }}
             >
               <div className="max-w-3xl mx-auto space-y-2">
@@ -837,7 +843,7 @@ export function App() {
                       }
                     }}
                     placeholder="Describe your symptoms or ask a health question..."
-                    className="flex-1 resize-none bg-transparent py-2.5 px-2 text-sm outline-none max-h-36"
+                    className="flex-1 resize-none bg-transparent py-2.5 px-2 text-base sm:text-sm outline-none max-h-36"
                     style={{ color: 'var(--text-primary)' }}
                   />
 

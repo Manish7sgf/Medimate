@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, Download, FileText, GitMerge, ImageDown, Maximize2, MoreVertical, X } from 'lucide-react';
 import type { FlowMapData } from '../types/api';
 import { downloadFlowMapPdf, downloadFlowMapPng, downloadFlowMapSvg } from '../utils/exportMedia';
+import { useToast } from './Toast';
 
 interface FlowMapProps {
   flowMap: FlowMapData;
@@ -9,6 +10,7 @@ interface FlowMapProps {
 
 function FlowExportMenu({ flowMap }: { flowMap: FlowMapData }) {
   const [open, setOpen] = useState(false);
+  const { notify } = useToast();
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -51,6 +53,7 @@ function FlowExportMenu({ flowMap }: { flowMap: FlowMapData }) {
             role="menuitem"
             onClick={() => {
               downloadFlowMapSvg(flowMap);
+              notify('success', 'SVG downloaded', `${flowMap.title}.svg`);
               setOpen(false);
             }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-500/10 cursor-pointer transition-colors"
@@ -64,6 +67,7 @@ function FlowExportMenu({ flowMap }: { flowMap: FlowMapData }) {
             role="menuitem"
             onClick={() => {
               downloadFlowMapPng(flowMap);
+              notify('success', 'PNG downloaded', `${flowMap.title}.png`);
               setOpen(false);
             }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-500/10 cursor-pointer transition-colors"
@@ -77,6 +81,7 @@ function FlowExportMenu({ flowMap }: { flowMap: FlowMapData }) {
             role="menuitem"
             onClick={() => {
               downloadFlowMapPdf(flowMap);
+              notify('info', 'Opening print preview', 'Choose "Save as PDF" to download.');
               setOpen(false);
             }}
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium hover:bg-slate-500/10 cursor-pointer transition-colors"

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, Save, UserCog, X } from 'lucide-react';
 import { api } from '../services/api';
 import type { PatientProfile } from '../types/api';
+import { useToast } from './Toast';
 
 interface ProfileModalProps {
   open: boolean;
@@ -9,6 +10,7 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ open, onClose }: ProfileModalProps) {
+  const { notify } = useToast();
   const [form, setForm] = useState<Omit<PatientProfile, 'updated_at'>>({
     age: null,
     biological_sex: '',
@@ -52,10 +54,13 @@ export function ProfileModal({ open, onClose }: ProfileModalProps) {
     setError(null);
     try {
       await api.updateProfile(form);
-      setStatus('Profile saved — Medimate will use this context in future consultations.');
-      setTimeout(onClose, 900);
+      notify('success', 'Medical profile saved', 'Medimate will use this context in future chats.');
+      setStatus('Profile saved.');
+      setTimeout(onClose, 500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save profile.');
+      const msg = err instanceof Error ? err.message : 'Failed to save profile.';
+      notify('error', 'Save failed', msg);
+      setError(msg);
     } finally {
       setSaving(false);
     }
