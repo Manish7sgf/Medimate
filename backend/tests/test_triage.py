@@ -62,3 +62,13 @@ def test_adaptive_thinking_profiles():
     edu = select_thinking_profile("What should I eat?", history_len=6, has_existing_assessment=True, has_file_context=False)
     assert edu.mode == "education"
     assert edu.enable_thinking is False
+
+
+def test_recover_reply_from_truncated_json():
+    from app.ai.triage_engine import _recover_reply_from_truncated_json
+
+    broken = '{ "stage": "education", "reply": "Line 1\\n| Exercise | Target |\\n| Push-up | Chest |'
+    recovered = _recover_reply_from_truncated_json(broken)
+    assert recovered is not None
+    assert recovered.startswith("Line 1\n| Exercise | Target |")
+    assert not recovered.lstrip().startswith("{")

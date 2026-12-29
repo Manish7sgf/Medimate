@@ -96,7 +96,7 @@ def select_thinking_profile(
         return ThinkingProfile(
             mode="education",
             enable_thinking=False,
-            max_tokens=1400,
+            max_tokens=2048,
             temperature=0.3,
             history_limit=8,
         )
@@ -118,6 +118,30 @@ def _confidence_label(score: float) -> str:
     if score >= 0.35:
         return "low"
     return "very_low"
+
+
+def _recover_reply_from_truncated_json(raw_text: str) -> Optional[str]:
+    """
+    If an LLM response is truncated mid-JSON (e.g. hit max_tokens),
+    extract the human-readable 'reply' string so raw JSON is never shown to the user.
+    """
+    stripped = raw_text.lstrip()
+    if not stripped.startswith("{") or '"reply"' not in stripped:
+        return None
+    # Match everything after `"reply": "` up to an unescaped closing quote or end of string
+    match = re.search(r'"reply"\s*:\s*"((?:\\.|[^"\\])*)', stripped, flags=re.DOTALL)
+    if not match:
+        return None
+    extracted = match.group(1)
+    # Safely unescape JSON string escapes
+    extracted = (
+        extracted.replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace('\\"', '"')
+        .replace("\\\\", "\\")
+        .strip()
+    )
+    return extracted or None
 
 
 def _extract_json_object(raw_text: str) -> Optional[Dict[str, Any]]:
@@ -413,14 +437,31 @@ async def process_triage_turn(
     # 4. Parse & validate structured JSON
     parsed = _extract_json_object(raw_content)
     if not parsed:
-        # Never ask a redundant "how long?" question if raw_content was empty
-        if raw_content:
+        # Never show raw/truncated JSON to the user
+        recovered = _recover_reply_from_truncated_json(raw_content)
+        if recovered:
+            return {
+                "title": title,
+                "reply": recovered,
+                "stage": "followup" if existing_assessment else "education",
+                "quick_replies": ["Tell me more", "Warning signs?", "Home care tips"],
+                "assessment": None,
+                "images": [],
+                "flow_map": None,
+                "emergency": False,
+                "model_used": model_used,
+                "latency_ms": latency_ms,
+                "error": None,
+            }
+        if raw_content and not raw_content.lstrip().startswith("{"):
             return {
                 "title": title,
                 "reply": raw_content,
                 "stage": "followup" if existing_assessment else "gathering",
                 "quick_replies": ["Tell me more", "Warning signs?", "Home care tips"],
                 "assessment": None,
+                "images": [],
+                "flow_map": None,
                 "emergency": False,
                 "model_used": model_used,
                 "latency_ms": latency_ms,
@@ -432,6 +473,8 @@ async def process_triage_turn(
             "stage": "gathering",
             "quick_replies": ["Try again"],
             "assessment": None,
+            "images": [],
+            "flow_map": None,
             "emergency": False,
             "model_used": model_used,
             "latency_ms": latency_ms,
