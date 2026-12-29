@@ -20,6 +20,7 @@ import { AuthView } from './components/AuthView';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { MedimateLogo } from './components/MedimateLogo';
 import { MessageBubble } from './components/MessageBubble';
+import { PreviewPanel, type PreviewTarget } from './components/PreviewPanel';
 import { ProfileModal } from './components/ProfileModal';
 import { RecordsView } from './components/RecordsView';
 import { Sidebar } from './components/Sidebar';
@@ -103,6 +104,7 @@ export function App() {
   });
   const [profileOpen, setProfileOpen] = useState(false);
   const [disclaimerOpen, setDisclaimerOpen] = useState(false);
+  const [previewTarget, setPreviewTarget] = useState<PreviewTarget>(null);
 
   const initialRoute = parseRoute(window.location.pathname);
   const [activeView, setActiveView] = useState<'chat' | 'records'>(initialRoute.view);
@@ -251,7 +253,9 @@ export function App() {
 
   const cycleTheme = () => {
     const idx = THEME_ORDER.indexOf(themeMode);
-    setThemeMode(THEME_ORDER[(idx + 1) % THEME_ORDER.length]);
+    const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+    setThemeMode(next);
+    notify('info', `Theme switched to ${next.charAt(0).toUpperCase() + next.slice(1)}`);
   };
 
   const handleExport = () => {
@@ -278,6 +282,7 @@ export function App() {
 
   const handleSelectConversation = (id: number) => {
     if (activeView === 'chat' && activeConversationId === id) return;
+    setPreviewTarget(null);
     navigate('chat', id);
     loadConversationById(id);
   };
@@ -287,6 +292,7 @@ export function App() {
     setLoadingConversation(false);
     setMessages([]);
     setAttachments([]);
+    setPreviewTarget(null);
     navigate('chat', null);
   };
 
@@ -674,6 +680,7 @@ export function App() {
                       isLatest={idx === messages.length - 1}
                       onQuickReply={(text) => handleSend(text)}
                       onRegenerate={handleRegenerate}
+                      onOpenPreview={setPreviewTarget}
                     />
                   ))
                 )}
@@ -871,6 +878,7 @@ export function App() {
         )}
       </div>
 
+      <PreviewPanel preview={previewTarget} onClose={() => setPreviewTarget(null)} />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <DisclaimerModal open={disclaimerOpen} onClose={() => setDisclaimerOpen(false)} />
     </div>

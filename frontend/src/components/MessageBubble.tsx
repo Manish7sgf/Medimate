@@ -5,21 +5,20 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
   FileText,
-  Maximize2,
+  PanelRightOpen,
   Paperclip,
   RotateCw,
   ShieldAlert,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import { DiagnosisCard } from './DiagnosisCard';
 import { FlowMap } from './FlowMap';
 import { MedimateLogo } from './MedimateLogo';
+import type { PreviewTarget } from './PreviewPanel';
 import { useToast } from './Toast';
-import type { ImageItem, MessageItem } from '../types/api';
+import type { MessageItem } from '../types/api';
 import { downloadImageAsPdf, downloadImageFile } from '../utils/exportMedia';
 
 interface MessageBubbleProps {
@@ -27,14 +26,20 @@ interface MessageBubbleProps {
   isLatest: boolean;
   onQuickReply?: (text: string) => void;
   onRegenerate?: () => void;
+  onOpenPreview?: (target: PreviewTarget) => void;
 }
 
-export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  isLatest,
+  onQuickReply,
+  onRegenerate,
+  onOpenPreview,
+}: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const { notify } = useToast();
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [previewImg, setPreviewImg] = useState<ImageItem | null>(null);
 
   const meta = message.meta_json || {};
   const isEmergency = Boolean(meta.emergency);
@@ -170,10 +175,11 @@ export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }:
               >
                 <button
                   type="button"
-                  onClick={() => setPreviewImg(img)}
+                  onClick={() => onOpenPreview?.({ kind: 'image', data: img })}
                   className="aspect-[4/3] w-full overflow-hidden relative cursor-pointer"
                   style={{ backgroundColor: 'var(--bg-subtle)' }}
                   aria-label={`Preview ${img.title}`}
+                  title="Open in preview sidebar"
                 >
                   <img
                     src={img.url}
@@ -181,8 +187,8 @@ export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }:
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  <span className="absolute right-2 top-2 p-1.5 rounded-lg bg-black/55 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="absolute right-2 top-2 p-1.5 rounded-lg bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                    <PanelRightOpen className="w-3.5 h-3.5" />
                   </span>
                 </button>
                 <div className="p-2.5 flex items-center justify-between gap-2 text-[11px]">
@@ -215,72 +221,13 @@ export function MessageBubble({ message, isLatest, onQuickReply, onRegenerate }:
           </div>
         )}
 
-        {/* Image Preview Lightbox */}
-        {previewImg && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]"
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setPreviewImg(null)}
-          >
-            <div
-              className="w-full max-w-2xl rounded-2xl border overflow-hidden"
-              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                <span className="text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                  {previewImg.title}
-                </span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => downloadImageFile(previewImg)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer hover:bg-slate-500/10"
-                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Image
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadImageAsPdf(previewImg)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer hover:bg-slate-500/10"
-                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    PDF
-                  </button>
-                  <a
-                    href={previewImg.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium hover:bg-slate-500/10"
-                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--color-primary)' }}
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Source
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewImg(null)}
-                    className="p-1.5 rounded-lg hover:bg-slate-500/10 cursor-pointer"
-                    style={{ color: 'var(--text-muted)' }}
-                    aria-label="Close preview"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="p-4 flex items-center justify-center max-h-[75vh] overflow-auto" style={{ backgroundColor: 'var(--bg-page)' }}>
-                <img src={previewImg.url} alt={previewImg.title} className="max-h-[68vh] w-auto rounded-xl object-contain" />
-              </div>
-            </div>
-          </div>
+        {/* Collapsible Flow Map with right-side Preview trigger */}
+        {meta.flow_map && (
+          <FlowMap
+            flowMap={meta.flow_map}
+            onOpenPreview={(data) => onOpenPreview?.({ kind: 'flow', data })}
+          />
         )}
-
-        {/* Interactive step-by-step Flow Map */}
-        {meta.flow_map && <FlowMap flowMap={meta.flow_map} />}
 
         {/* Quick-reply chips */}
         {quickReplies.length > 0 && onQuickReply && (

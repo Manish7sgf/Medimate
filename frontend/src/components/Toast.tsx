@@ -8,6 +8,7 @@ interface ToastItem {
   type: ToastType;
   title: string;
   description?: string;
+  durationMs: number;
 }
 
 interface ToastContextValue {
@@ -18,16 +19,32 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TOAST_STYLES: Record<
   ToastType,
-  {
-    accent: string;
-    bg: string;
-    Icon: typeof CheckCircle2;
-  }
+  { accent: string; bg: string; border: string; Icon: typeof CheckCircle2 }
 > = {
-  success: { accent: 'var(--color-accent)', bg: 'var(--color-accent-soft)', Icon: CheckCircle2 },
-  info: { accent: 'var(--color-primary)', bg: 'var(--color-primary-soft)', Icon: Info },
-  warning: { accent: 'var(--color-warning)', bg: 'var(--color-warning-soft)', Icon: AlertTriangle },
-  error: { accent: 'var(--color-danger)', bg: 'var(--color-danger-soft)', Icon: XCircle },
+  success: {
+    accent: '#059669',
+    bg: 'var(--color-accent-soft)',
+    border: 'rgba(5, 150, 105, 0.35)',
+    Icon: CheckCircle2,
+  },
+  info: {
+    accent: '#0284c7',
+    bg: 'var(--color-primary-soft)',
+    border: 'rgba(2, 132, 199, 0.35)',
+    Icon: Info,
+  },
+  warning: {
+    accent: '#d97706',
+    bg: 'var(--color-warning-soft)',
+    border: 'rgba(217, 119, 6, 0.35)',
+    Icon: AlertTriangle,
+  },
+  error: {
+    accent: '#dc2626',
+    bg: 'var(--color-danger-soft)',
+    border: 'rgba(220, 38, 38, 0.38)',
+    Icon: XCircle,
+  },
 };
 
 let nextToastId = 1;
@@ -40,9 +57,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const notify = useCallback(
-    (type: ToastType, title: string, description?: string, durationMs = 3600) => {
+    (type: ToastType, title: string, description?: string, durationMs = 3400) => {
       const id = nextToastId++;
-      setToasts((prev) => [...prev.slice(-3), { id, type, title, description }]);
+      setToasts((prev) => [...prev.slice(-2), { id, type, title, description, durationMs }]);
       window.setTimeout(() => dismiss(id), durationMs);
     },
     [dismiss]
@@ -52,11 +69,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ notify }}>
       {children}
 
-      {/* Top-right floating notification stack */}
+      {/* Positioned cleanly below the navbar so Export & Theme stay unobstructed */}
       <div
         aria-live="polite"
         aria-label="Notifications"
-        className="fixed top-[4.5rem] sm:top-4 left-4 sm:left-auto right-4 z-[70] flex flex-col gap-2.5 sm:w-[340px] pointer-events-none"
+        className="fixed top-[4.5rem] left-4 sm:left-auto right-4 z-[70] flex flex-col gap-2.5 sm:w-[330px] pointer-events-none"
       >
         {toasts.map((toast) => {
           const style = TOAST_STYLES[toast.type];
@@ -65,14 +82,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={toast.id}
               role={toast.type === 'error' ? 'alert' : 'status'}
-              className="toast-enter pointer-events-auto relative overflow-hidden rounded-xl border p-3.5 pl-4 flex items-start gap-3 backdrop-blur-md"
+              className="toast-enter pointer-events-auto relative overflow-hidden rounded-xl border p-3 pl-3.5 flex items-start gap-3 backdrop-blur-md"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-strong)',
-                boxShadow: 'var(--shadow-card)',
+                borderColor: style.border,
+                boxShadow: '0 8px 28px -6px rgba(0, 0, 0, 0.25)',
               }}
             >
-              {/* Left semantic color indicator bar */}
+              {/* Left color bar */}
               <span
                 className="absolute left-0 top-0 bottom-0 w-1"
                 style={{ backgroundColor: style.accent }}
@@ -107,6 +124,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+
+              {/* Animated auto-dismiss progress bar */}
+              <span
+                className="toast-progress absolute left-0 bottom-0 h-[2px] w-full origin-left"
+                style={{
+                  backgroundColor: style.accent,
+                  animationDuration: `${toast.durationMs}ms`,
+                }}
+                aria-hidden="true"
+              />
             </div>
           );
         })}
@@ -117,8 +144,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastContextValue {
   const ctx = useContext(ToastContext);
-  if (!ctx) {
-    return { notify: () => {} };
-  }
+  if (!ctx) return { notify: () => {} };
   return ctx;
 }

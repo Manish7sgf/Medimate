@@ -214,6 +214,18 @@
   animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes toast-shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.toast-progress {
+  animation-name: toast-shrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  opacity: 0.7;
+}
+
 /* Organized editorial markdown typography inside responses */
 .md-content { line-height: 1.68; }
 .md-content h1, .md-content h2, .md-content h3, .md-content h4 {
