@@ -28,6 +28,51 @@ interface MessageBubbleProps {
   onOpenPreview?: (target: PreviewTarget) => void;
 }
 
+/**
+ * Organize & sanitize LLM markdown output:
+ * 1. Break inline numbered lists (`: 1. ... 2. ... 3. ...`) into clean stacked lines.
+ * 2. Ensure GFM tables always have blank lines before header rows.
+ * 3. Drop an incomplete/truncated final table row.
+ */
+function normalizeMarkdown(raw: string): string {
+  // Split inline numbered questions/items into separate markdown list lines
+  let text = raw
+    .replace(/\r\n/g, '\n')
+    .replace(/([:?!.])\s+(\d{1,2})\.\s+(?=[A-Z*"'`])/g, (_, punct: string, num: string) =>
+      num === '1' ? `${punct}\n\n${num}. ` : `${punct}\n${num}. `
+    );
+
+  const lines = text.split('\n');
+  const out: string[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const next = lines[i + 1] ?? '';
+    const isTableHeader =
+      line.trim().startsWith('|') && /^\|[\s:-]+\|/.test(next.trim());
+
+    if (isTableHeader && out.length > 0 && out[out.length - 1].trim() !== '') {
+      out.push('');
+    }
+    out.push(line);
+  }
+
+  // Drop an obviously truncated final table row (missing trailing cells)
+  if (out.length >= 3) {
+    const last = out[out.length - 1].trim();
+    const sepIdx = out.findIndex((l) => /^\|[\s:-]+\|/.test(l.trim()));
+    if (sepIdx !== -1 && last.startsWith('|')) {
+      const expectedCols = out[sepIdx].trim().split('|').filter(Boolean).length;
+      const actualCols = last.split('|').filter((c) => c.trim() !== '').length;
+      if (actualCols > 0 && actualCols < expectedCols && out.length - 1 > sepIdx) {
+        out.pop();
+      }
+    }
+  }
+
+  return out.join('\n');
+}
+
 export function MessageBubble({
   message,
   isLatest,
@@ -104,22 +149,19 @@ export function MessageBubble({
 
   return (
     <div className="flex flex-col items-start">
-      <div className="w-full min-w-0">
-        <div className="flex items-center gap-2 mb-1.5 px-0.5">
-          {isEmergency && (
-            <ShieldAlert
-              className="w-4 h-4 shrink-0"
-              style={{ color: 'var(--color-danger)' }}
-              strokeWidth={2.1}
-              aria-hidden="true"
-            />
-          )}
-          <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Medimate
-          </span>
-          {(meta.stage === 'assessment' || meta.stage === 'emergency') && (
+      <div className="w-full min-w-0 space-y-3">
+        {(meta.stage === 'assessment' || meta.stage === 'emergency' || isEmergency) && (
+          <div className="flex items-center gap-2 px-0.5">
+            {isEmergency && (
+              <ShieldAlert
+                className="w-4 h-4 shrink-0"
+                style={{ color: 'var(--color-danger)' }}
+                strokeWidth={2.1}
+                aria-hidden="true"
+              />
+            )}
             <span
-              className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full"
+              className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
               style={{
                 backgroundColor: isEmergency ? 'var(--color-danger-soft)' : 'var(--color-accent-soft)',
                 color: isEmergency ? 'var(--color-danger)' : 'var(--color-accent)',
@@ -127,13 +169,11 @@ export function MessageBubble({
             >
               {isEmergency ? 'Urgent' : 'Assessment'}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         <div
-          className={`rounded-2xl border text-sm leading-relaxed ${
-            isEmergency ? 'px-4 py-3.5' : 'px-4 py-3.5'
-          }`}
+          className="rounded-2xl border text-sm leading-relaxed px-5 py-4"
           style={{
             backgroundColor: isEmergency ? 'var(--color-danger-soft)' : 'var(--bg-surface)',
             borderColor: isEmergency ? 'var(--color-danger)' : 'var(--border-subtle)',
@@ -152,7 +192,7 @@ export function MessageBubble({
                 ),
               }}
             >
-              {message.content}
+              {normalizeMarkdown(message.content)}
             </ReactMarkdown>
           </div>
         </div>
@@ -224,9 +264,9 @@ export function MessageBubble({
           />
         )}
 
-        {/* Quick-reply chips */}
+        {/* Quick-reply suggestion chips */}
         {quickReplies.length > 0 && onQuickReply && (
-          <div className="flex flex-wrap gap-2 mt-3.5">
+          <div className="flex flex-wrap gap-2 pt-0.5">
             {quickReplies.map((reply) => (
               <button
                 key={reply}
@@ -245,8 +285,8 @@ export function MessageBubble({
           </div>
         )}
 
-        {/* Icon-only compact action row */}
-        <div className="flex items-center gap-1 mt-2" style={{ color: 'var(--text-muted)' }}>
+        {/* Unified icon-only action toolbar */}
+        <div className="flex items-center gap-1 pt-0.5 px-0.5" style={{ color: 'var(--text-muted)' }}>
           <button
             type="button"
             onClick={handleCopy}
@@ -285,11 +325,18 @@ export function MessageBubble({
             </button>
           )}
           {meta.latency_ms ? (
-            <span className="ml-1.5 text-[11px] tabular-nums opacity-65">
-              {meta.latency_ms >= 60000
-                ? `${Math.floor(meta.latency_ms / 60000)}m ${Math.round((meta.latency_ms % 60000) / 1000)}s`
-                : `${(meta.latency_ms / 1000).toFixed(1)}s`}
-            </span>
+            <>
+              <span
+                className="mx-1 h-3 w-px"
+                style={{ backgroundColor: 'var(--border-strong)' }}
+                aria-hidden="true"
+              />
+              <span className="text-[11px] tabular-nums opacity-70">
+                {meta.latency_ms >= 60000
+                  ? `${Math.floor(meta.latency_ms / 60000)}m ${Math.round((meta.latency_ms % 60000) / 1000)}s`
+                  : `${(meta.latency_ms / 1000).toFixed(1)}s`}
+              </span>
+            </>
           ) : null}
         </div>
       </div>

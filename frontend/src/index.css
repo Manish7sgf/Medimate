@@ -240,10 +240,44 @@
 .md-content p { margin: 0.5rem 0; }
 .md-content p:first-child { margin-top: 0; }
 .md-content p:last-child { margin-bottom: 0; }
-.md-content ul, .md-content ol { margin: 0.55rem 0; padding-left: 1.3rem; }
-.md-content ul { list-style-type: disc; }
-.md-content ol { list-style-type: decimal; }
-.md-content li { margin: 0.28rem 0; color: var(--text-secondary); }
+.md-content ol {
+  list-style: none;
+  counter-reset: medimate-ol;
+  padding-left: 0;
+  margin: 0.65rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.md-content ol > li {
+  counter-increment: medimate-ol;
+  position: relative;
+  padding-left: 2rem;
+  margin: 0;
+  color: var(--text-secondary);
+}
+.md-content ol > li::before {
+  content: counter(medimate-ol);
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 9999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.md-content ul {
+  list-style-type: disc;
+  margin: 0.55rem 0;
+  padding-left: 1.3rem;
+}
+.md-content ul > li { margin: 0.3rem 0; color: var(--text-secondary); }
 .md-content li strong { color: var(--text-primary); }
 .md-content strong { font-weight: 600; color: var(--text-primary); }
 .md-content blockquote {
@@ -295,16 +329,24 @@
 .md-content th {
   text-align: left;
   font-weight: 600;
-  padding: 0.65rem 0.9rem;
-  color: var(--text-primary);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.7rem 1rem;
+  color: var(--text-muted);
   border-bottom: 1px solid var(--border-strong);
 }
 
 .md-content td {
-  padding: 0.6rem 0.9rem;
+  padding: 0.65rem 1rem;
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-content tbody tr:nth-child(even) {
+  background-color: rgba(148, 163, 184, 0.04);
 }
 
 .md-content tbody tr:last-child td {
