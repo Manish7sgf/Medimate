@@ -13,6 +13,7 @@ import {
   Paperclip,
   ShieldAlert,
   Sparkles,
+  SquarePen,
   Sun,
   X,
 } from 'lucide-react';
@@ -595,18 +596,33 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {activeView === 'chat' && messages.length > 0 && (
+            {(activeView === 'chat' && messages.length > 0) && (
               <button
                 type="button"
                 onClick={handleExport}
                 className="btn-glow-soft inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                aria-label="Export consultation summary"
                 title="Export consultation summary"
               >
                 <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
                 <span className="hidden sm:inline">Export</span>
               </button>
             )}
+
+            {/* Quick one-tap New Chat button on mobile (and when desktop sidebar is collapsed) */}
+            <button
+              type="button"
+              onClick={handleNewConversation}
+              className={`btn-glow-soft p-2 rounded-xl border cursor-pointer ${
+                desktopCollapsed ? 'inline-flex' : 'inline-flex lg:hidden'
+              }`}
+              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              aria-label="New consultation"
+              title="New consultation"
+            >
+              <SquarePen className="w-4 h-4" strokeWidth={1.85} />
+            </button>
 
             <button
               type="button"
@@ -656,7 +672,7 @@ export function App() {
                     <span>Loading consultation...</span>
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="py-10 sm:py-16 text-center space-y-7">
+                  <div className="py-6 sm:py-16 text-center space-y-5 sm:space-y-7">
                     <MedimateLogo
                       size={64}
                       className="mx-auto drop-shadow-[0_0_24px_rgba(2,132,199,0.38)]"
@@ -871,8 +887,10 @@ export function App() {
                         handleSend();
                       }
                     }}
-                    placeholder="Describe your symptoms or ask a health question..."
-                    className="flex-1 resize-none bg-transparent py-2.5 px-2 text-base sm:text-sm outline-none max-h-36"
+                    placeholder="Ask about symptoms..."
+                    className={`flex-1 resize-none bg-transparent py-2.5 px-2 text-base sm:text-sm outline-none max-h-36 leading-snug ${
+                      input.includes('\n') || input.length > 40 ? 'overflow-y-auto' : 'overflow-y-hidden'
+                    }`}
                     style={{ color: 'var(--text-primary)' }}
                   />
 
