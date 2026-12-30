@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { DiagnosisCard } from './DiagnosisCard';
 import { FlowMap } from './FlowMap';
-import { MedimateLogo } from './MedimateLogo';
 import type { PreviewTarget } from './PreviewPanel';
 import { useToast } from './Toast';
 import type { MessageItem } from '../types/api';
@@ -104,21 +103,17 @@ export function MessageBubble({
   }
 
   return (
-    <div className="flex items-start gap-3.5">
-      {isEmergency ? (
-        <div
-          className="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-white mt-0.5"
-          style={{ backgroundColor: '#dc2626', boxShadow: '0 0 14px rgba(220,38,38,0.45)' }}
-          aria-hidden="true"
-        >
-          <ShieldAlert className="w-4 h-4" strokeWidth={2} />
-        </div>
-      ) : (
-        <MedimateLogo size={32} className="shrink-0 mt-0.5 drop-shadow-[0_0_8px_rgba(5,150,105,0.3)]" />
-      )}
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
+    <div className="flex flex-col items-start">
+      <div className="w-full min-w-0">
+        <div className="flex items-center gap-2 mb-1.5 px-0.5">
+          {isEmergency && (
+            <ShieldAlert
+              className="w-4 h-4 shrink-0"
+              style={{ color: 'var(--color-danger)' }}
+              strokeWidth={2.1}
+              aria-hidden="true"
+            />
+          )}
           <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
             Medimate
           </span>
