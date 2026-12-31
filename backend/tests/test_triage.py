@@ -72,3 +72,18 @@ def test_recover_reply_from_truncated_json():
     assert recovered is not None
     assert recovered.startswith("Line 1\n| Exercise | Target |")
     assert not recovered.lstrip().startswith("{")
+
+
+def test_normalize_inline_numbered_and_quick_replies():
+    from app.ai.triage_engine import _normalize_reply_markdown, _sanitize_quick_replies
+
+    raw = "Could you tell me: (1) What your temperature is, and (2) whether you have a cough?"
+    out = _normalize_reply_markdown(raw)
+    assert "\n\n1. What your temperature is" in out
+    assert "\n2. Whether you have a cough?" in out
+
+    chips = _sanitize_quick_replies(["How long have you had the fever?", "Do you have a cough?"], "gathering")
+    assert all(not c.endswith("?") for c in chips)
+
+    good = _sanitize_quick_replies(["Mild (99-100°F)", "High (102°F+)", "No other symptoms"], "gathering")
+    assert good == ["Mild (99-100°F)", "High (102°F+)", "No other symptoms"]

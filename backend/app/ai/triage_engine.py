@@ -110,6 +110,37 @@ def select_thinking_profile(
     )
 
 
+def _sanitize_quick_replies(raw_replies: List[str], stage: str) -> List[str]:
+    """
+    Keep quick replies convenient for patients:
+    - Filter out lazy question chips (ending in '?') during gathering so users tap ANSWERS, not questions.
+    - Keep up to 4 concise options.
+    """
+    cleaned = [str(q).strip() for q in raw_replies if str(q).strip()]
+    if stage == "gathering":
+        answers = [q for q in cleaned if not q.endswith("?")]
+        if answers:
+            return answers[:4]
+        return ["Mild symptoms", "Moderate symptoms", "Severe symptoms", "No other symptoms"]
+    return cleaned[:4]
+
+
+def _normalize_reply_markdown(raw: str) -> str:
+    """Split inline `(1) ... , and (2) ...` patterns into clean stacked Markdown list lines."""
+    if not raw:
+        return raw
+    return re.sub(
+        r"(?:,\s*and\s+|\s+and\s+|[:?!.;,]\s*)(?:\((\d{1,2})\)|\[(\d{1,2})\]|(\d{1,2})[.)])\s+([A-Za-z*\"'`])",
+        lambda m: (
+            (m.group(0)[0] if m.group(0)[0] in ":?!." else "")
+            + ("\n\n" if (m.group(1) or m.group(2) or m.group(3)) == "1" else "\n")
+            + f"{m.group(1) or m.group(2) or m.group(3)}. "
+            + (m.group(4).upper() if m.group(4).islower() else m.group(4))
+        ),
+        raw.replace("\r\n", "\n"),
+    )
+
+
 def _confidence_label(score: float) -> str:
     if score >= 0.75:
         return "high"
@@ -488,10 +519,9 @@ async def process_triage_turn(
     reply = str(parsed.get("reply") or "").strip()
     if not reply:
         reply = "Thank you for sharing. How long have you had these symptoms, and how severe are they?"
+    reply = _normalize_reply_markdown(reply)
 
-    quick_replies = [
-        str(q).strip() for q in (parsed.get("quick_replies") or []) if str(q).strip()
-    ][:4]
+    quick_replies = _sanitize_quick_replies(parsed.get("quick_replies") or [], stage)
 
     assessment = _normalize_assessment(parsed.get("assessment"))
     if assessment and stage == "gathering":

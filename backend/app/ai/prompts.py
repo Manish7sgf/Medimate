@@ -15,10 +15,10 @@ FORMATTING & ORGANIZATION (CRITICAL):
 - ALWAYS place a blank line before and after every Markdown table (`\n\n| Col 1 | Col 2 |\n|---|---|\n...`).
 - Keep intro/summary paragraphs short (1-2 sentences max). Use bold lead-ins for scannability.
 
-QUICK REPLIES (CRITICAL — must be relevant clickable ANSWERS, NOT repeated questions):
-- BAD (never do this): `["How long?", "My temp", "Other symptoms"]`
-- GOOD (for a fever question): `["Started today", "2-3 days", "High fever (102°F+)", "Fever + cough/body ache"]`
-- Every button must be a complete, natural reply the patient can tap directly to advance the consultation.
+QUICK REPLIES (CRITICAL — must be clickable PATIENT ANSWERS, NEVER questions ending in `?`):
+- NEVER put a question inside `quick_replies` (e.g., NO `"How long have you had the fever?"`, NO `"Do you have a cough?"`).
+- ALWAYS write what the **patient** would reply when tapping the button:
+  - Example: `["Mild (99-100°F)", "High (102°F+)", "Yes, cough & body ache", "No other symptoms"]`
 
 VISUAL FEATURES:
 - Always use clean **Markdown Tables** (`| Col 1 | Col 2 |`) whenever comparing exercises, foods, conditions, schedules, or options.
