@@ -7,14 +7,11 @@ import {
   Menu,
   Mic,
   MicOff,
-  Monitor,
-  Moon,
   PanelLeftOpen,
   Paperclip,
   ShieldAlert,
   Sparkles,
   SquarePen,
-  Sun,
   X,
 } from 'lucide-react';
 import { AuthView } from './components/AuthView';
@@ -26,8 +23,9 @@ import { PreviewPanel, type PreviewTarget } from './components/PreviewPanel';
 import { ProfileModal } from './components/ProfileModal';
 import { RecordsView } from './components/RecordsView';
 import { Sidebar } from './components/Sidebar';
+import { ThemeSwitch } from './components/ThemeSwitch';
 import { useToast } from './components/Toast';
-import { useTheme, type ThemeMode } from './hooks/useTheme';
+import { useTheme } from './hooks/useTheme';
 import { api, getStoredToken, setStoredToken } from './services/api';
 import type {
   AssessmentData,
@@ -90,8 +88,6 @@ function parseRoute(pathname: string): { view: 'chat' | 'records'; conversationI
 function chatKey(id: number | null): string {
   return id === null ? 'new' : String(id);
 }
-
-const THEME_ORDER: ThemeMode[] = ['dark', 'light', 'system'];
 
 export function App() {
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
@@ -259,11 +255,6 @@ export function App() {
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     setShowScrollBtn(distance > 180);
-  };
-
-  const cycleTheme = () => {
-    const idx = THEME_ORDER.indexOf(themeMode);
-    setThemeMode(THEME_ORDER[(idx + 1) % THEME_ORDER.length]);
   };
 
   const handleExport = () => {
@@ -525,7 +516,6 @@ export function App() {
   }
 
   const hasEmergency = messages.some((m) => m.meta_json?.emergency);
-  const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
   return (
     <div className="h-[100dvh] flex overflow-hidden" style={{ backgroundColor: 'var(--bg-page)' }}>
@@ -624,16 +614,7 @@ export function App() {
               <SquarePen className="w-4 h-4" strokeWidth={1.85} />
             </button>
 
-            <button
-              type="button"
-              onClick={cycleTheme}
-              className="btn-glow-soft p-2 rounded-xl border cursor-pointer"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-              aria-label={`Switch theme (current: ${themeMode})`}
-              title={`Theme: ${themeMode}`}
-            >
-              <ThemeIcon className="w-4 h-4" strokeWidth={1.85} />
-            </button>
+            <ThemeSwitch mode={themeMode} onChange={setThemeMode} />
           </div>
         </header>
 

@@ -35,11 +35,15 @@ interface MessageBubbleProps {
  * 3. Drop an incomplete/truncated final table row.
  */
 function normalizeMarkdown(raw: string): string {
-  // Split inline numbered questions/items into separate markdown list lines
-  let text = raw
+  // Split inline numbered questions/items (`1.`, `1)`, `(1)`, `[1]`) into stacked markdown list lines
+  const text = raw
     .replace(/\r\n/g, '\n')
-    .replace(/([:?!.])\s+(\d{1,2})\.\s+(?=[A-Z*"'`])/g, (_, punct: string, num: string) =>
-      num === '1' ? `${punct}\n\n${num}. ` : `${punct}\n${num}. `
+    .replace(
+      /([:?!.])\s*(?:\((\d{1,2})\)|\[(\d{1,2})\]|(\d{1,2})[.)])\s+(?=[A-Z*"'`])/g,
+      (_, punct: string, g1?: string, g2?: string, g3?: string) => {
+        const num = g1 || g2 || g3 || '1';
+        return num === '1' ? `${punct}\n\n${num}. ` : `${punct}\n${num}. `;
+      }
     );
 
   const lines = text.split('\n');
